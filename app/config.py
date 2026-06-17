@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # 應用程式基本設定
     APP_NAME: str = "DevOps FastAPI 監控面板"
-    APP_VERSION: str = os.getenv("APP_VERSION", "1.0.0")
+    APP_VERSION: str = os.getenv("APP_VERSION", "1.0.1")
     ENV: str = os.getenv("ENV", "development")
     
     # GKE / K8s 的 Pod 狀態元數據 (Metadata)
