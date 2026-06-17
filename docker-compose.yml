@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fastapi_web
+    restart: always
+    environment:
+      - APP_NAME=DevOps FastAPI 監控面板
+      - APP_VERSION=1.0.0
+      - ENV=production
+      # 用於驗證 GitHub Webhook 簽章的密鑰，請更換為您的專屬密鑰
+      - GITHUB_WEBHOOK_SECRET=your_super_secret_key_here
+      # 容器內更新指令稿的存放路徑
+      - UPDATE_SCRIPT_PATH=/app/scripts/update.sh
+    volumes:
+      # 將指令稿目錄掛載進來，方便不重構映像檔直接修改腳本
+      - ./scripts:/app/scripts:ro
+      
+      # 💡 提示：若您想讓容器內部的 Webhook 能夠控制 VM 宿主機重啟自身容器，
+      # 可以取消註解以下三行，將宿主機的 Docker socket 與程式目錄掛載進容器中：
+      # - /var/run/docker.sock:/var/run/docker.sock
+      # - /usr/bin/docker:/usr/bin/docker:ro
+      # - .:/home/test/devops-demo
+    expose:
+      - "8000"
+    networks:
+      - app_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx_proxy
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      # 將 Nginx 日誌輸出至宿主機，方便管理員監看
+      - ./logs/nginx:/var/log/nginx
+    depends_on:
+      - web
+    networks:
+      - app_network
+
+networks:
+  app_network:
+    driver: bridge

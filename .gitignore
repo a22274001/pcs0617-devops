@@ -1,0 +1,24 @@
+# Python 快取與編譯檔
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# 本地開發虛擬環境
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# 運作日誌與除錯日誌
+logs/
+*.log
+
+# Docker 與本機系統暫存
+.docker/
+.DS_Store
+.idea/
+.vscode/

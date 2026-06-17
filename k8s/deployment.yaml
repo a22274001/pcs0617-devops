@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-demo-deployment
+  namespace: default
+  labels:
+    app: devops-demo
+spec:
+  replicas: 3  # 設定 3 個副本以演示負載平衡與無中斷滾動升級
+  selector:
+    matchLabels:
+      app: devops-demo
+  template:
+    metadata:
+      labels:
+        app: devops-demo
+    spec:
+      containers:
+      - name: fastapi-web
+        # 💡 請更換為您在 GCP 上的 Artifact Registry (GAR) 或 GCR 的真實 Image 路徑
+        image: gcr.io/my-gcp-project-id/devops-demo:1.0.0
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+          name: http
+        
+        # 資源請求與限制 (Kubernetes 最佳實踐)
+        resources:
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+
+        # 使用 Downward API 將 Kubernetes 叢集元數據注入環境變數中
+        env:
+        - name: APP_NAME
+          value: "GKE 生產級 DevOps 監控面板"
+        - name: APP_VERSION
+          value: "1.0.0"
+        - name: ENV
+          value: "production-gke"
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+
+        # 健康檢查探針：對應我們在 FastAPI 寫好的 /healthz
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 2
+          successThreshold: 1
+          failureThreshold: 3
+          
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 2
+          successThreshold: 1
+          failureThreshold: 3
